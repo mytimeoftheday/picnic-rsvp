@@ -48,9 +48,11 @@ Keep it simple and friendly-looking. One Next.js app.
 
 ## Current limits (not ready for production yet)
 
-- **No login.** Anyone who knows the address can open `/host` and see names and
-  emails. Protect it before real people use the site.
-- No spam or rate limiting on the form, and no automated tests.
+- `/host` asks for `HOST_PASSWORD` (any username), checked in `proxy.ts` and in
+  the page. Set it with `python3 scripts/set-host-password.py`.
+- One reply per email. The form has a hidden bot trap and allows 30 new replies
+  per 10 minutes, which slows flooding but does not stop it.
+- Email addresses are not verified, and there are no automated tests.
 
 ## Commands
 

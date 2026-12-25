@@ -1,6 +1,8 @@
 import type { Metadata } from "next";
+import { headers } from "next/headers";
 import { connection } from "next/server";
 import { Suspense } from "react";
+import { isHost } from "@/lib/host-auth";
 import { listRsvps, MEALS, type Attending, type Meal, type Rsvp } from "@/lib/rsvps";
 
 export const metadata: Metadata = {
@@ -28,6 +30,10 @@ export default function HostPage() {
 
 async function Rsvps() {
   await connection(); // read the list on every visit, not once at build time
+  // Checked again here, so the list stays private even if proxy.ts is changed.
+  if (!isHost((await headers()).get("authorization"))) {
+    return <p className="mt-8">Host password needed.</p>;
+  }
   const rsvps = await listRsvps().catch((error) => {
     console.error(error);
     return null;

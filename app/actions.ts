@@ -45,8 +45,12 @@ export async function submitRsvp(_previous: FormState, formData: FormData): Prom
     return { status: "error", errors, values };
   }
 
+  const fail = (message: string): FormState => ({ status: "error", errors: { form: message }, values });
+  // "website" is hidden from people; only form-filling bots type in it.
+  if (text("website")) return fail("Sorry, we couldn't accept that reply.");
+
   try {
-    await addRsvp({
+    const result = await addRsvp({
       name: values.name,
       email: values.email,
       attending,
@@ -54,13 +58,11 @@ export async function submitRsvp(_previous: FormState, formData: FormData): Prom
       meal: coming ? (meal ?? null) : null,
       note: values.note,
     });
+    if (result === "duplicate") return fail("We already have a reply for that email. To change it, please tell Sam.");
+    if (result === "busy") return fail("Lots of replies are arriving. Please try again in a few minutes.");
   } catch (error) {
     console.error(error);
-    return {
-      status: "error",
-      errors: { form: "Sorry, we couldn't save your reply. Please try again in a minute." },
-      values,
-    };
+    return fail("Sorry, we couldn't save your reply. Please try again in a minute.");
   }
 
   return { status: "sent", name: values.name, attending };
