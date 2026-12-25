@@ -13,7 +13,7 @@ export type FormValues = {
 
 export type FormState =
   | { status: "idle" }
-  | { status: "error"; errors: Partial<Record<keyof FormValues, string>>; values: FormValues }
+  | { status: "error"; errors: Partial<Record<keyof FormValues | "form", string>>; values: FormValues }
   | { status: "sent"; name: string; attending: (typeof ATTENDING)[number] };
 
 export async function submitRsvp(_previous: FormState, formData: FormData): Promise<FormState> {
@@ -45,14 +45,23 @@ export async function submitRsvp(_previous: FormState, formData: FormData): Prom
     return { status: "error", errors, values };
   }
 
-  await addRsvp({
-    name: values.name,
-    email: values.email,
-    attending,
-    guests: coming ? guests : null,
-    meal: coming ? (meal ?? null) : null,
-    note: values.note,
-  });
+  try {
+    await addRsvp({
+      name: values.name,
+      email: values.email,
+      attending,
+      guests: coming ? guests : null,
+      meal: coming ? (meal ?? null) : null,
+      note: values.note,
+    });
+  } catch (error) {
+    console.error(error);
+    return {
+      status: "error",
+      errors: { form: "Sorry, we couldn't save your reply. Please try again in a minute." },
+      values,
+    };
+  }
 
   return { status: "sent", name: values.name, attending };
 }

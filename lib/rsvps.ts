@@ -1,4 +1,7 @@
-// Temporary in-memory storage. A real database will replace this file later.
+// RSVPs are stored in the Supabase table "rsvps" (see supabase/migrations).
+
+import "server-only";
+import { createClient } from "@supabase/supabase-js";
 
 export const ATTENDING = ["yes", "maybe", "no"] as const;
 export const MEALS = ["veggie", "chicken", "vegan"] as const;
@@ -17,32 +20,27 @@ export type NewRsvp = {
 
 export type Rsvp = NewRsvp & { id: string; createdAt: Date };
 
-function sample(id: number, daysAgo: number, rsvp: NewRsvp): Rsvp {
-  const createdAt = new Date(Date.now() - daysAgo * 24 * 60 * 60 * 1000);
-  return { ...rsvp, id: `sample-${id}`, createdAt };
-}
-
-function sampleRsvps(): Rsvp[] {
-  return [
-    sample(1, 5, { name: "Priya Shah", email: "priya@example.com", attending: "yes", guests: 3, meal: "veggie", note: "We'll bring lemonade!" }),
-    sample(2, 4, { name: "Marcus Bell", email: "marcus@example.com", attending: "maybe", guests: 2, meal: "chicken", note: "Depends on the football." }),
-    sample(3, 3, { name: "Elena Novak", email: "elena@example.com", attending: "yes", guests: 1, meal: "vegan", note: "" }),
-    sample(4, 2, { name: "Tom Okafor", email: "tom@example.com", attending: "no", guests: null, meal: null, note: "Away that weekend. Have fun!" }),
-    sample(5, 1, { name: "Grace Lin", email: "grace@example.com", attending: "yes", guests: 4, meal: "chicken", note: "Two hungry kids coming." }),
-  ];
-}
-
-// Kept on globalThis so the list survives code reloads during development.
-const store = globalThis as typeof globalThis & { rsvps?: Rsvp[] };
-
-function allRsvps(): Rsvp[] {
-  return (store.rsvps ??= sampleRsvps());
+// Server only: the secret key can bypass Row Level Security, so it must never
+// reach the browser. Never rename these variables to start with NEXT_PUBLIC_.
+function table() {
+  const url = process.env.SUPABASE_URL;
+  const key = process.env.SUPABASE_SECRET_KEY;
+  if (!url || !key) {
+    throw new Error("Set SUPABASE_URL and SUPABASE_SECRET_KEY in .env.local");
+  }
+  return createClient(url, key, { auth: { persistSession: false } }).from("rsvps");
 }
 
 export async function addRsvp(rsvp: NewRsvp): Promise<void> {
-  allRsvps().push({ ...rsvp, id: crypto.randomUUID(), createdAt: new Date() });
+  const { error } = await table().insert(rsvp);
+  if (error) throw new Error(`Could not save RSVP: ${error.message}`);
 }
 
 export async function listRsvps(): Promise<Rsvp[]> {
-  return [...allRsvps()].sort((a, b) => b.createdAt.getTime() - a.createdAt.getTime());
+  // Supabase returns at most 1000 rows by default, plenty for one picnic.
+  const { data, error } = await table()
+    .select("id, created_at, name, email, attending, guests, meal, note")
+    .order("created_at", { ascending: false });
+  if (error) throw new Error(`Could not load RSVPs: ${error.message}`);
+  return data.map(({ created_at, ...row }) => ({ ...(row as Omit<Rsvp, "createdAt">), createdAt: new Date(created_at) }));
 }

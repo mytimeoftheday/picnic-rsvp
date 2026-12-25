@@ -10,7 +10,25 @@ Built with [Next.js](https://nextjs.org).
 
 ## Run it on your computer
 
-You need [Node.js](https://nodejs.org) 20.9 or newer.
+You need [Node.js](https://nodejs.org) 22 or newer.
+
+Replies are stored in [Supabase](https://supabase.com). Create a file called
+`.env.local` in this folder with your own project's values (Git ignores it):
+
+```bash
+SUPABASE_URL=
+SUPABASE_SECRET_KEY=
+```
+
+Create the table by linking your project and applying the migration
+(Supabase CLI 3 or newer):
+
+```bash
+supabase link
+supabase db push --remote
+```
+
+Then start the app:
 
 ```bash
 npm install

@@ -28,7 +28,13 @@ export default function HostPage() {
 
 async function Rsvps() {
   await connection(); // read the list on every visit, not once at build time
-  const rsvps = await listRsvps();
+  const rsvps = await listRsvps().catch((error) => {
+    console.error(error);
+    return null;
+  });
+  if (!rsvps) {
+    return <p role="alert" className="mt-8 text-red-700">Couldn&apos;t load the RSVPs. Check the terminal for details.</p>;
+  }
   const people = (answer: Attending) =>
     rsvps.filter((r) => r.attending === answer).reduce((sum, r) => sum + (r.guests ?? 0), 0);
 

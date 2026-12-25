@@ -29,18 +29,26 @@ Keep it simple and friendly-looking. One Next.js app.
 - "Coming" and "maybe" totals count people (guests added up). "Not coming"
   counts replies.
 
+## Database
+
+- RSVPs are stored in the Supabase table `public.rsvps` (project `picnic-rsvp`).
+- Keys are in `.env.local`: `SUPABASE_URL` and `SUPABASE_SECRET_KEY`. Never
+  commit them, print them, or give them a `NEXT_PUBLIC_` name.
+- Row Level Security is on with no policies. Only the server, using the secret
+  key, can read and add rows.
+- Change the database only through new files in `supabase/migrations`, then
+  `supabase db push --remote` (preview with `--dry-run`). Ask before anything
+  destructive.
+
 ## Current limits (not ready for production yet)
 
-- RSVPs live **in memory** (`lib/rsvps.ts`), starting with 5 made-up samples.
-  Restarting the app loses new RSVPs. A real database comes later. Do not deploy
-  to serverless hosting before then: each server copy would have its own list.
 - **No login.** Anyone who knows the address can open `/host` and see names and
   emails. Protect it before real people use the site.
 - No spam or rate limiting on the form, and no automated tests.
 
 ## Commands
 
-Run these from this folder. Needs Node.js 20.9 or newer.
+Run these from this folder. Needs Node.js 22 or newer.
 
 | What | Command |
 | --- | --- |
@@ -58,4 +66,5 @@ Before saying a change is done, run `npm run check` and `npm run build`.
 - `app/rsvp-form.tsx`: the form and thank-you message
 - `app/actions.ts`: receives the form and validates it on the server
 - `app/host/page.tsx`: host page
-- `lib/rsvps.ts`: RSVP types and storage (the part a database will replace)
+- `lib/rsvps.ts`: RSVP types and Supabase reads and writes
+- `supabase/migrations/`: database table definitions

@@ -105,6 +105,8 @@ function Form({ onReset }: { onReset: () => void }) {
         {error(errors.note)}
       </label>
 
+      {errors.form && <p role="alert" className="text-red-700">{errors.form}</p>}
+
       <button type="submit" disabled={pending} className="w-full rounded-full bg-green-700 py-3 font-bold text-white hover:bg-green-800 disabled:opacity-60">
         {pending ? "Sending…" : "Send RSVP"}
       </button>
