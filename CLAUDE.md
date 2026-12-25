@@ -31,7 +31,13 @@ Keep it simple and friendly-looking. One Next.js app.
 
 ## Database
 
-- RSVPs are stored in the Supabase table `public.rsvps` (project `picnic-rsvp`).
+- RSVPs are stored in the Supabase table `public.rsvps`, in two projects:
+  `picnic-rsvp` (production, real guests) and `picnic-rsvp-dev` (development,
+  made-up guests from `supabase/seed.sql`).
+- This folder stays linked to `picnic-rsvp-dev`, and `.env.local` should point
+  there (`python3 scripts/use-dev-db.py`). Production keys belong only in Vercel.
+- Try migrations on dev first. Ask before touching production. Never load the
+  seed into production (no `--include-seed` there).
 - Keys are in `.env.local`: `SUPABASE_URL` and `SUPABASE_SECRET_KEY`. Never
   commit them, print them, or give them a `NEXT_PUBLIC_` name.
 - Row Level Security is on with no policies. Only the server, using the secret
