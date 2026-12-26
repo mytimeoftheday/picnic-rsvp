@@ -8,7 +8,7 @@ production properly. Explain things in plain language.
 ## The event
 
 - **Maple Street Summer Picnic**
-- Saturday 13 June, 1 pm
+- Saturday 12 June, 1 pm
 - Maple Street Park
 - Hosted by Sam Rivera
 
