@@ -5,7 +5,7 @@ import "./globals.css";
 const nunito = Nunito({ variable: "--font-nunito", subsets: ["latin"] });
 
 export const metadata: Metadata = {
-  title: "Maple Street Summer Picnic",
+  title: "Maple Street Summer Picnc",
   description: "RSVP for the Maple Street Summer Picnic, Saturday 12 June, 1 pm.",
 };
 
