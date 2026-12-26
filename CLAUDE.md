@@ -8,7 +8,7 @@ production properly. Explain things in plain language.
 ## The event
 
 - **Maple Street Summer Picnic**
-- Saturday 13 June, 1 pm
+- Saturday 12 June, 1 pm
 - Maple Street Park
 - Hosted by Sam Rivera
 
@@ -31,7 +31,13 @@ Keep it simple and friendly-looking. One Next.js app.
 
 ## Database
 
-- RSVPs are stored in the Supabase table `public.rsvps` (project `picnic-rsvp`).
+- RSVPs are stored in the Supabase table `public.rsvps`, in two projects:
+  `picnic-rsvp` (production, real guests) and `picnic-rsvp-dev` (development,
+  made-up guests from `supabase/seed.sql`).
+- This folder stays linked to `picnic-rsvp-dev`, and `.env.local` should point
+  there (`python3 scripts/use-dev-db.py`). Production keys belong only in Vercel.
+- Try migrations on dev first. Ask before touching production. Never load the
+  seed into production (no `--include-seed` there).
 - Keys are in `.env.local`: `SUPABASE_URL` and `SUPABASE_SECRET_KEY`. Never
   commit them, print them, or give them a `NEXT_PUBLIC_` name.
 - Row Level Security is on with no policies. Only the server, using the secret
@@ -42,9 +48,11 @@ Keep it simple and friendly-looking. One Next.js app.
 
 ## Current limits (not ready for production yet)
 
-- **No login.** Anyone who knows the address can open `/host` and see names and
-  emails. Protect it before real people use the site.
-- No spam or rate limiting on the form, and no automated tests.
+- `/host` asks for `HOST_PASSWORD` (any username), checked in `proxy.ts` and in
+  the page. Set it with `python3 scripts/set-host-password.py`.
+- One reply per email. The form has a hidden bot trap and allows 30 new replies
+  per 10 minutes, which slows flooding but does not stop it.
+- Email addresses are not verified, and there are no automated tests.
 
 ## Commands
 

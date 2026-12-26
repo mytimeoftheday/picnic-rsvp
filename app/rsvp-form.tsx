@@ -105,6 +105,12 @@ function Form({ onReset }: { onReset: () => void }) {
         {error(errors.note)}
       </label>
 
+      <input name="website" tabIndex={-1} autoComplete="off" aria-hidden className="hidden" />
+
+      <p className="text-sm text-stone-600">
+        Your details are only used to plan this picnic and are seen by the organisers. To change or remove your reply, tell Sam.
+      </p>
+
       {errors.form && <p role="alert" className="text-red-700">{errors.form}</p>}
 
       <button type="submit" disabled={pending} className="w-full rounded-full bg-green-700 py-3 font-bold text-white hover:bg-green-800 disabled:opacity-60">

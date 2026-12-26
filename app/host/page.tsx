@@ -1,7 +1,9 @@
 import type { Metadata } from "next";
+import { headers } from "next/headers";
 import { connection } from "next/server";
 import { Suspense } from "react";
-import { listRsvps, type Attending, type Rsvp } from "@/lib/rsvps";
+import { isHost } from "@/lib/host-auth";
+import { listRsvps, MEALS, type Attending, type Meal, type Rsvp } from "@/lib/rsvps";
 
 export const metadata: Metadata = {
   title: "Host view · Maple Street Summer Picnic",
@@ -28,6 +30,10 @@ export default function HostPage() {
 
 async function Rsvps() {
   await connection(); // read the list on every visit, not once at build time
+  // Checked again here, so the list stays private even if proxy.ts is changed.
+  if (!isHost((await headers()).get("authorization"))) {
+    return <p className="mt-8">Host password needed.</p>;
+  }
   const rsvps = await listRsvps().catch((error) => {
     console.error(error);
     return null;
@@ -38,24 +44,74 @@ async function Rsvps() {
   const people = (answer: Attending) =>
     rsvps.filter((r) => r.attending === answer).reduce((sum, r) => sum + (r.guests ?? 0), 0);
 
-  const totals = [
-    { label: "People coming", value: people("yes") },
-    { label: "People maybe", value: people("maybe") },
-    { label: "Replies not coming", value: rsvps.filter((r) => r.attending === "no").length },
-  ];
-
   return (
     <>
-      <dl className="mt-6 grid gap-3 sm:grid-cols-3">
-        {totals.map((total) => (
-          <div key={total.label} className="rounded-2xl bg-white p-4 shadow-md">
-            <dt className="text-stone-600">{total.label}</dt>
-            <dd className="text-4xl font-extrabold">{total.value}</dd>
+      <Dashboard
+        coming={people("yes")}
+        maybe={people("maybe")}
+        notComing={rsvps.filter((r) => r.attending === "no").length}
+        meals={MEALS.map((meal) => ({ meal, count: rsvps.filter((r) => r.meal === meal).length }))}
+      />
+      <Table rsvps={rsvps} />
+    </>
+  );
+}
+
+const mealStyle: Record<Meal, { emoji: string; bar: string }> = {
+  veggie: { emoji: "🥕", bar: "bg-orange-500" },
+  chicken: { emoji: "🍗", bar: "bg-rose-500" },
+  vegan: { emoji: "🥑", bar: "bg-lime-600" },
+};
+
+function Dashboard({ coming, maybe, notComing, meals }: {
+  coming: number;
+  maybe: number;
+  notComing: number;
+  meals: { meal: Meal; count: number }[];
+}) {
+  const cards = [
+    { label: "Coming", emoji: "🎉", value: coming, unit: "people", colours: "bg-green-700 text-white" },
+    { label: "Maybe", emoji: "🤔", value: maybe, unit: "people", colours: "bg-amber-300 text-amber-950" },
+    { label: "Not coming", emoji: "👋", value: notComing, unit: "replies", colours: "bg-stone-300 text-stone-900" },
+  ];
+  const most = Math.max(1, ...meals.map((m) => m.count)); // never divide by zero
+
+  return (
+    <section aria-label="Attendance summary" className="mt-6">
+      <dl className="grid gap-3 sm:grid-cols-3">
+        {cards.map((card) => (
+          <div key={card.label} className={`rounded-2xl p-5 shadow-md ${card.colours}`}>
+            <dt className="text-lg font-bold">
+              <span aria-hidden>{card.emoji} </span>
+              {card.label}
+            </dt>
+            <dd className="mt-1">
+              <span className="text-5xl font-extrabold">{card.value}</span>{" "}
+              <span className="font-semibold">{card.value === 1 ? card.unit === "people" ? "person" : "reply" : card.unit}</span>
+            </dd>
           </div>
         ))}
       </dl>
-      <Table rsvps={rsvps} />
-    </>
+
+      <div className="mt-3 rounded-2xl bg-white p-5 shadow-md">
+        <h2 className="text-lg font-bold">Meal choices</h2>
+        <p className="text-sm text-stone-600">Number of replies (coming or maybe) that picked each meal</p>
+        <ul className="mt-3 space-y-3">
+          {meals.map(({ meal, count }) => (
+            <li key={meal} className="grid grid-cols-[6.5rem_1fr_2rem] items-center gap-3">
+              <span className="font-semibold capitalize">
+                <span aria-hidden>{mealStyle[meal].emoji} </span>
+                {meal}
+              </span>
+              <span aria-hidden className="h-5 overflow-hidden rounded-full bg-stone-100">
+                <span className={`block h-full rounded-full ${mealStyle[meal].bar}`} style={{ width: `${(count / most) * 100}%` }} />
+              </span>
+              <span className="text-right font-bold">{count}</span>
+            </li>
+          ))}
+        </ul>
+      </div>
+    </section>
   );
 }
 

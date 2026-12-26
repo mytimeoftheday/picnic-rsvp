@@ -46,4 +46,5 @@ npm run build   # production build
 
 ## Not ready for real guests yet
 
-There is no login, so anyone who can reach `/host` can see names and emails.
+`/host` needs a password: set `HOST_PASSWORD` (12 characters or more) in
+`.env.local`. Email addresses are not verified, and there are no automated tests.
